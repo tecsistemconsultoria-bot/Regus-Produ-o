@@ -375,7 +375,6 @@ Static Function ReportPrint(oReport)
     Local nAtraso		:= 0
     Local nTotAbat		:= 0
     Local nSaldo		:= 0
-    Local nSldBruto	:= 0 //Customizado - saldo antes de descontar abatimentos (impostos)
     Local dDataReaj
     Local dDataAnt 		:= dDataBase
     Local lQuebra
@@ -722,18 +721,9 @@ Static Function ReportPrint(oReport)
     oSection1:Cell("JUROS"     ):SetBlock( { || aDados[VL_JUROS]  			})
     oSection1:Cell("DIA_ATR"   ):SetBlock( { || aDados[ATRASO]    			})
     oSection1:Cell("E1_HIST"   ):SetBlock( { || aDados[HISTORICO] 			})
-    oSection1:Cell("VAL_SOMA"  ):SetBlock( { || IIf(aDados[VL_SOMA] == NIL, 0, aDados[VL_SOMA]) })
+    oSection1:Cell("VAL_SOMA"  ):SetBlock( { || aDados[VL_SOMA]   			})
 
     oSection1:Cell("VAL_SOMA"):Enable()
-    oSection1:Cell("VAL_SOMA"):SetPicture("@EZ 999,999,999,999,999,999.99") //Customizado - zero fica em branco
-
-    //Customizado - colunas removidas a pedido do cliente
-    oSection1:Cell("E1_VENCREA"):Disable() //Vencto Real
-    oSection1:Cell("VAL_NOMI"  ):Disable() //Tit Vencidos
-    oSection1:Cell("VAL_CORR"  ):Disable() //Tit Vencidos
-    oSection1:Cell("VAL_VENC"  ):Disable() //Titulos a Vencer
-    oSection1:Cell("E1_NUMBCO" ):Disable() //Num Banco
-    oSection1:Cell("JUROS"     ):Disable() //Vlr.juros ou permanencia
 
     //Cabecalho do Relatorio sintetico
     If mv_par19 == 2 //1 = Analitico - 2 = Sintetico
@@ -765,7 +755,7 @@ Static Function ReportPrint(oReport)
             TRFunction():New(oSection1:Cell("VAL_CORR"),"","SUM",oBreak2,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("VAL_VENC"),"","SUM",oBreak2,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("JUROS"),"","SUM",oBreak2,,,,.F.,.F.)
-            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","SUM",oBreak2,,cPictToTit,,.F.,.F.)
+            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","ONPRINT",oBreak2,,cPictToTit,{|lSection, lReport| If(lReport, nTotGeral, nTotMes)},.F.,.F.)
         Endif
     Elseif nOrdem == 3 //Banco
         oBreak := TRBreak():New(oSection1, {|| SE1->E1_FILIAL + SE1->E1_PORTADO} , {|| STR0037 + cNumBco}) //"S U B - T O T A L --->"
@@ -798,7 +788,7 @@ Static Function ReportPrint(oReport)
             TRFunction():New(oSection1:Cell("VAL_CORR"),"","SUM",oBrkFil,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("VAL_VENC"),"","SUM",oBrkFil,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("JUROS"	  ),"","SUM",oBrkFil,,,,.F.,.F.)
-            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","SUM",oBrkFil,,cPictToTit,,.F.,.F.)
+            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","ONPRINT",oBrkFil,,cPictToTit,{|lSection,lReport| If(lReport, nTotGeral, nTotFil)},.F.,.F.)
         EndIf
     EndIf
     
@@ -819,7 +809,7 @@ Static Function ReportPrint(oReport)
             TRFunction():New(oSection1:Cell("VAL_CORR"),"","SUM",oBrkEmp,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("VAL_VENC"),"","SUM",oBrkEmp,,,,.F.,.F.)
             TRFunction():New(oSection1:Cell("JUROS"	  ),"","SUM",oBrkEmp,,,,.F.,.F.)
-            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","SUM",oBrkEmp,,cPictToTit,,.F.,.F.)
+            TRFunction():New(oSection1:Cell("VAL_SOMA"),"","ONPRINT",oBrkEmp,,cPictToTit,{|lSection,lReport| If(lReport, nTotGeral, nTotEmp)},.F.,.F.)
         EndIf
     Endif
     /* GESTAO - fim
@@ -832,7 +822,7 @@ Static Function ReportPrint(oReport)
         oTotCorr := TRFunction():New(oSection1:Cell("VAL_CORR"),"","SUM",oBreak,,,,.F.,.T.)
         oTotVenc := TRFunction():New(oSection1:Cell("VAL_VENC"),"","SUM",oBreak,,,,.F.,.T.)
         TRFunction():New(oSection1:Cell("JUROS"),"","SUM",oBreak,,,,.F.,.T.)
-        TRFunction():New(oSection1:Cell("VAL_SOMA"),"","SUM",oBreak,,cPictToTit,,.F.,.T.)
+        TRFunction():New(oSection1:Cell("VAL_SOMA"),"","ONPRINT",oBreak,,cPictToTit,{|lSection, lReport| If (lReport, nTotGeral, nTotVenc)},.F.,.T.)
     Endif
 
     //旼컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴커
@@ -1860,8 +1850,6 @@ Static Function ReportPrint(oReport)
                                 Endif
                             EndIf
 
-                            nSldBruto := Round(NoRound(nSaldo,3),2) //Customizado - guarda o saldo bruto, antes dos abatimentos
-
                             If ! SE1->E1_TIPO $ MVABATIM	+"/"+MVFUABT
                                 If ! (SE1->E1_TIPO $ MVRECANT+"/"+MV_CRNEG) .And. ;
                                         !( !lSldRetro .And. nSaldo == 0 )  	// deve olhar abatimento pois e zerado o saldo na liquidacao final do titulo
@@ -2000,10 +1988,6 @@ Static Function ReportPrint(oReport)
                                 If mv_par19 == 1 //1 = Analitico - 2 = Sintetico
                                     If !ltxZero
                                         aDados[VL_NOMINAL] := nSaldo * If(SE1->E1_TIPO$MVRECANT+"/"+MV_CRNEG+"/"+MVABATIM +"/"+MVFUABT, -1,1)
-                                        //Customizado - coluna (Vencidos+Vencer) mostra o saldo bruto (igual E1_SALDO) do titulo vencido com saldo maior que zero
-                                        If nSldBruto > 0 .And. !(SE1->E1_TIPO $ MVRECANT+"/"+MV_CRNEG+"/"+MVABATIM +"/"+MVFUABT)
-                                            aDados[VL_SOMA] := nSldBruto
-                                        EndIf
                                     Else
                                         aDados[VL_NOMINAL] := 0
                                     Endif
