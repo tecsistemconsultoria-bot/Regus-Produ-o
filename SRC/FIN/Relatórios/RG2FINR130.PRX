@@ -21,6 +21,7 @@
 #DEFINE ATRASO				16
 #DEFINE HISTORICO			17
 #DEFINE VL_SOMA				18
+#DEFINE NOMECLI				19 //Customizado - nome do cliente em coluna separada
 
 Static __lFWCodFil		:= .T.
 Static __lTempLOT
@@ -262,7 +263,8 @@ Static Function ReportDef()
                     {STR0008,STR0009,STR0010,STR0011,STR0012,STR0013,STR0014,STR0015,STR0016,STR0047})
     //Secao 2 --> Sintetico
     oSection2 := TRSection():New(oReport,STR0081)
-    TRCell():New(oSection1,"CLIENTE",,STR0056,,nTamCli,.F.,,,,,,,.F.)  //"Codigo-Lj-Nome do Cliente"
+    TRCell():New(oSection1,"CLIENTE",,"Codigo Cliente",,TamSX3("E1_CLIENTE")[1]+2,.F.,,,,,,,.F.)  //Customizado - so o codigo do cliente
+    TRCell():New(oSection1,"NOMECLI",,"Nome do Cliente",,40,.F.,,,,,,,.F.)  //Customizado - nome do cliente
     TRCell():New(oSection1,"TITULO",,STR0057+CRLF+STR0058,,nTamTit,.F.,,,,,,,.T.)  //"Prf-Numero" + "Parcela"
     TRCell():New(oSection1,"E1_TIPO","SE1",STR0059,,,.F.,,,,,,,.F.)  //"TP"
     TRCell():New(oSection1,"E1_NATUREZ","SE1",STR0060,,+12,.F.,,,,,,,.F.)  //"Natureza"
@@ -341,7 +343,7 @@ Static Function ReportPrint(oReport)
     Local oTotCorr
 
     Local cPictToTit := "@E 999,999,999,999,999,999.99"
-    Local aDados[18]
+    Local aDados[19]
     Local nRegEmp 		:= SM0->(RecNo())
     Local nRegSM0 		:= SM0->(Recno())
     Local dOldDtBase 	:= dDataBase
@@ -702,6 +704,7 @@ Static Function ReportPrint(oReport)
     //GESTAO - fim
 
     oSection1:Cell("CLIENTE"   ):SetBlock( { || aDados[CLIENT]    			})
+    oSection1:Cell("NOMECLI"   ):SetBlock( { || aDados[NOMECLI]   			}) //Customizado
     oSection1:Cell("TITULO"    ):SetBlock( { || aDados[TITUL]     			})
     oSection1:Cell("E1_TIPO"   ):SetBlock( { || aDados[TIPO]      			})
     oSection1:Cell("E1_NATUREZ"):SetBlock( { || MascNat(aDados[NATUREZA]) 	})
@@ -1933,7 +1936,8 @@ Static Function ReportPrint(oReport)
                             SA6->( MSSeek(cFilSA6+SE1->E1_PORTADO) )
                             dbSelectArea("SE1")
 
-                            aDados[CLIENT] 	:= RTrim(SE1->E1_CLIENTE) + "-" + SE1->E1_LOJA + "-" + IIF(mv_par29 == 1, SubStr(GetLGPDValue('SA1', 'A1_NREDUZ'),1,20), SubStr(GetLGPDValue('SA1','A1_NOME'),1,20))
+                            aDados[CLIENT] 	:= RTrim(SE1->E1_CLIENTE) //Customizado - codigo e nome separados, sem a loja
+                            aDados[NOMECLI] := RTrim(IIF(mv_par29 == 1, GetLGPDValue('SA1', 'A1_NREDUZ'), GetLGPDValue('SA1','A1_NOME')))
                             aDados[TITUL] 	:= SE1->E1_PREFIXO+"-"+SE1->E1_NUM+"-"+SE1->E1_PARCELA
                             aDados[TIPO] 	:= SE1->E1_TIPO
                             aDados[NATUREZA] := SE1->E1_NATUREZ
@@ -2679,6 +2683,8 @@ If mv_par19 == 1 //1 =  Analitico - 2 = Sintetico
         oSection1:Cell("VAL_SOMA"  ):Enable()
 
         oSection1:Cell("CLIENTE"   ):HideHeader()
+        oSection1:Cell("NOMECLI"   ):Hide()       //Customizado
+        oSection1:Cell("NOMECLI"   ):HideHeader() //Customizado
         oSection1:Cell("E1_TIPO"   ):HideHeader()
         oSection1:Cell("E1_NATUREZ"):HideHeader()
         oSection1:Cell("E1_EMISSAO"):HideHeader()
